@@ -1,27 +1,27 @@
 version: "3.8"
 
-services: 
+services:
   database:
     image: mysql:8
-    container_name: sgu-esa-database
+    container_name: sgu-database
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: adj-demo
     ports:
       - "3307:3306"   # puerto host
     volumes:
-      - adj-volume:/var/lib/mysql
+      - sgu-volume:/var/lib/mysql
     networks:
-      - adj-net
+      - sgu-net
     restart: unless-stopped
 
   backend:
     build:
       context: ./server
-    image: sgu-esa-server:latest
-    container_name: sgu-esa-server
+    image: server:1.0-sgu
+    container_name: sgu-backend
     environment:
-      DB_HOST: sgu-esa-database
+      DB_HOST: database
       DB_PORT: 3306
       DB_NAME: adj-demo
       DB_USER: root
@@ -29,33 +29,33 @@ services:
     ports:
       - "8081:8080"   # host:contenedor
     networks:
-      - adj-net
+      - sgu-net
     depends_on:
       - database
     restart: unless-stopped
 
   frontend:
-    build: 
+    build:
       context: ./client
       args:
-        API_HOST: localhost   # para desarrollo desde navegador
+        API_HOST: localhost
         API_PORT: 8081
         API_BASE: /api
-    image: sgu-esa-client:latest
-    container_name: sgu-esa-client
+    image: client:1.0-sgu
+    container_name: sgu-frontend
     ports:
       - "3000:80"   # host:contenedor
     networks:
-      - adj-net
+      - sgu-net
     restart: unless-stopped
     depends_on:
       - backend
       - database
 
 volumes:
-  adj-volume:
+  sgu-volume:
     external: false
 
 networks:
-  adj-net:
+  sgu-net:
     external: false
