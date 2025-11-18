@@ -8,7 +8,7 @@ services:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: adj-demo
     ports:
-      - "3307:3306"   # puerto host
+      - "3307:3306"
     volumes:
       - sgu-volume:/var/lib/mysql
     networks:
@@ -20,14 +20,19 @@ services:
       context: ./server
     image: server:1.0-sgu
     container_name: sgu-backend
+
     environment:
       DB_HOST: database
       DB_PORT: 3306
       DB_NAME: adj-demo
       DB_USER: root
       DB_PASS: root
+
+      SERVER_PORT: 8080
+      SERVER_SSL_ENABLED: false  # ❌ SIN SSL -> backend estable
+
     ports:
-      - "8081:8080"   # host:contenedor
+      - "8081:8080"   # backend real en http
     networks:
       - sgu-net
     depends_on:
@@ -39,22 +44,28 @@ services:
       context: ./client
       args:
         API_HOST: localhost
-        API_PORT: 8081
+        API_PORT: 8081        # <---- 🔥 EL FRONT CONSUME HTTP
         API_BASE: /api
+        API_PROTOCOL: http
     image: client:1.0-sgu
     container_name: sgu-frontend
+
     ports:
-      - "3000:80"   # host:contenedor
+      - "3000:80"
+      - "3443:443"
     networks:
       - sgu-net
-    restart: unless-stopped
     depends_on:
       - backend
-      - database
+    volumes:
+      - certbot-conf:/etc/letsencrypt:ro
+    restart: unless-stopped
 
 volumes:
   sgu-volume:
     external: false
+  certbot-conf:
+    external: true
 
 networks:
   sgu-net:
